@@ -85,7 +85,7 @@ lightbox.addEventListener("click", (e) => {
     }
 });
 
-// Contact form handling with Discord Webhook
+// Contact form
 const contactForm = document.getElementById("contactForm");
 if (contactForm) {
     contactForm.addEventListener("submit", (e) => {
@@ -104,69 +104,35 @@ if (contactForm) {
             return;
         }
 
-        // Discord Webhook URL
-        const webhookUrl = "https://discord.com/api/webhooks/1424834201651511348/kKWm04UjIm3icyxAh0PtgfjjaGlAwo0TtzsnephCfT__CbMZPzm2e2d7jpNE4_4zomBJ";
-
-        // Create Discord embed message
-        const payload = {
-            embeds: [{
-                title: "🌟 New Contact Form Submission",
-                color: 0x00ff88,
-                fields: [
-                    {
-                        name: "👤 Name",
-                        value: name,
-                        inline: true
-                    },
-                    {
-                        name: "📧 Email",
-                        value: email,
-                        inline: true
-                    },
-                    {
-                        name: "🎯 Interest",
-                        value: interest,
-                        inline: true
-                    },
-                    {
-                        name: "💬 Message",
-                        value: message,
-                        inline: false
-                    }
-                ],
-                timestamp: new Date().toISOString(),
-                footer: {
-                    text: "Atlas Valley Contact Form"
-                }
-            }]
-        };
-
         const submitBtn = contactForm.querySelector("button[type=submit]");
         const originalText = submitBtn.innerHTML;
         submitBtn.innerHTML = "<i class=\"fas fa-spinner fa-spin\"></i> Sending...";
         submitBtn.disabled = true;
 
-        // Send to Discord Webhook
-        fetch(webhookUrl, {
+        // The Atlas server forwards the message to Discord: no secret lives in this public file.
+        fetch("https://atlasvalley.tailfbb6ff.ts.net/api/contact", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
             },
-            body: JSON.stringify(payload)
+            body: JSON.stringify({ name, email, interest, message, website: formData.get("website") || "" }),
+            signal: AbortSignal.timeout(20000)
         })
         .then(response => {
-            if (response.ok) {
+            if (response.status === 429) {
+                alert("Too many messages right now. Please try again in an hour, or write to atlasviking.98@gmail.com");
+            } else if (response.ok) {
                 alert("✅ Thank you for your message! We will get back to you soon.");
                 contactForm.reset();
-                submitBtn.innerHTML = originalText;
-                submitBtn.disabled = false;
             } else {
                 throw new Error("Failed to send message");
             }
         })
         .catch(error => {
             console.error("Error sending message:", error);
-            alert("❌ There was an error sending your message. Please try again.");
+            alert("❌ Your message was not sent. Please write to atlasviking.98@gmail.com or to our Telegram: t.me/atlasvalley");
+        })
+        .finally(() => {
             submitBtn.innerHTML = originalText;
             submitBtn.disabled = false;
         });
